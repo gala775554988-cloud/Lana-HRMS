@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { retryPendingRequests, syncOdooRequests } from "@/lib/integrations/odoo/requests/service";
 import { NextRequest, NextResponse } from "next/server";
 import { OdooSyncService, fullResyncFromOdoo, hasInternalSyncToken } from "@/lib/integrations/odoo/sync";
@@ -8,11 +9,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+function timingSafeEqualText(a: string, b: string) {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
 function isAuthorizedCronRequest(request: NextRequest) {
   if (hasInternalSyncToken(request)) return true;
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return timingSafeEqualText(request.headers.get("authorization") || "", `Bearer ${secret}`);
 }
 
 export async function GET(request: NextRequest) {

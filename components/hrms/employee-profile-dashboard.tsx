@@ -375,7 +375,7 @@ export function EmployeeProfileDashboard({
     setIsSyncingOdooDocs(true);
     setOdooSyncResultMsg("جاري الاتصال بأودو وسحب المرفقات...");
     try {
-      const res = await fetch(`/api/internal/sync-odoo-documents?odooId=${employee.odooId}&employeeId=${employee.id}`);
+      const res = await fetch(`/api/internal/sync-odoo-documents?odooId=${employee.odooId}&employeeId=${employee.id}`, { method: "POST" });
       const data = await res.json();
       if (data.success) {
         setOdooSyncResultMsg(`✓ ${data.message}`);

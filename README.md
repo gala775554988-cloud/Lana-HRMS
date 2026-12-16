@@ -102,6 +102,8 @@ See `.env.example` for a copy-pasteable template with placeholder values and inl
 **Seed data (optional, local/dev only):**
 
 `SEED_ADMIN_EMAIL` — overrides the default seeded admin email (`admin@lana.local`).
+`SEED_ADMIN_PASSWORD` — required (min 12 chars) only when the seed first creates the admin account; there is no default password, and re-running the seed never resets an existing admin password or reactivates it.
+`SEED_EMPLOYEE_PASSWORD` — optional; without it the demo employee account is not seeded.
 
 ## Employee login verification
 

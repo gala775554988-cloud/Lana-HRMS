@@ -1,6 +1,25 @@
 import { prisma } from "../lib/prisma";
 import { hashPassword } from "../lib/password";
 
+// Seed passwords come from the environment only -- never hardcode them here.
+// This repository must not contain a usable credential for any account.
+function requiredSeedPassword(name: string) {
+  const value = process.env[name];
+  if (!value || value.length < 12) {
+    throw new Error(name + " must be set to a password of at least 12 characters before seeding a new account.");
+  }
+  return value;
+}
+
+function optionalSeedPassword(name: string) {
+  const value = process.env[name];
+  if (!value) return undefined;
+  if (value.length < 12) {
+    throw new Error(name + " must be at least 12 characters when set.");
+  }
+  return value;
+}
+
 const resources = [
   "dashboard", "employees", "departments", "branches", "positions", "employment-types", "nationalities", "documents", "contracts", "attendance", "leave", "payroll", "loans", "overtime", "allowances", "deductions", "performance", "recruitment", "candidates", "training", "assets", "announcements", "reports", "notifications", "audit-logs", "settings"
 ];
@@ -73,34 +92,23 @@ async function main() {
   }
   const adminUsername = "admin";
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@lana.local";
-  const adminPassword = "Admin@123456";
   const adminRoleId = roles.get("SUPER_ADMIN");
-  const adminPasswordHash = await hashPassword(adminPassword);
   const existingAdmin = await prisma.user.findFirst({
     where: { OR: [{ username: adminUsername }, { email: adminEmail }] }
   });
-  const admin = existingAdmin
-    ? await prisma.user.update({
-        where: { id: existingAdmin.id },
-        data: {
-          name: "System Administrator",
-          username: adminUsername,
-          email: adminEmail,
-          emailVerified: new Date(),
-          passwordHash: adminPasswordHash,
-          isActive: true
-        }
-      })
-    : await prisma.user.create({
-        data: {
-          name: "System Administrator",
-          username: adminUsername,
-          email: adminEmail,
-          emailVerified: new Date(),
-          passwordHash: adminPasswordHash,
-          isActive: true
-        }
-      });
+  // An existing admin is left exactly as-is: re-running the seed must never
+  // reset its password or reactivate a disabled account. SEED_ADMIN_PASSWORD
+  // is required only when the admin account is first created.
+  const admin = existingAdmin ?? await prisma.user.create({
+    data: {
+      name: "System Administrator",
+      username: adminUsername,
+      email: adminEmail,
+      emailVerified: new Date(),
+      passwordHash: await hashPassword(requiredSeedPassword("SEED_ADMIN_PASSWORD")),
+      isActive: true
+    }
+  });
   if (adminRoleId) await prisma.userRole.createMany({ data: [{ userId: admin.id, roleId: adminRoleId }], skipDuplicates: true });
   for (const department of departments) await client.department.upsert({ where: { code: department.code }, update: department, create: department });
   for (const branch of branches) await client.branch.upsert({ where: { code: branch.code }, update: branch, create: branch });
@@ -114,59 +122,62 @@ async function main() {
   const hrManagerPosition = await client.position.upsert({ where: { code: "HR-MGR" }, update: { title: "HR Manager", departmentId: hrDepartment?.id }, create: { title: "HR Manager", code: "HR-MGR", departmentId: hrDepartment?.id } });
   const employeeRoleId = roles.get("EMPLOYEE");
   const employeeNationalId = "1000000001";
-  const employeePasswordHash = await hashPassword("Employee@123456");
-  const employeeUser = await prisma.user.upsert({
-    where: { email: "employee.1000000001@lana.local" },
-    update: {
-      name: "Lana Employee",
-      passwordHash: employeePasswordHash,
-      isActive: true
-    },
-    create: {
-      name: "Lana Employee",
-      email: "employee.1000000001@lana.local",
-      emailVerified: new Date(),
-      passwordHash: employeePasswordHash,
-      isActive: true
-    }
-  });
-  if (employeeRoleId) await prisma.userRole.createMany({ data: [{ userId: employeeUser.id, roleId: employeeRoleId }], skipDuplicates: true });
-  await prisma.employee.upsert({
-    where: { nationalId: employeeNationalId },
-    update: {
-      employeeNumber: "EMP-0001",
-      firstName: "Lana",
-      lastName: "Employee",
-      phone: "+966500000001",
-      status: "ACTIVE",
-      userId: employeeUser.id,
-      departmentId: typeof hrDepartment?.id === "string" ? hrDepartment.id : undefined,
-      positionId: typeof hrManagerPosition?.id === "string" ? hrManagerPosition.id : undefined,
-      branchId: typeof headOffice?.id === "string" ? headOffice.id : undefined,
-      employmentTypeId: typeof fullTime?.id === "string" ? fullTime.id : undefined,
-      nationalityId: typeof saudiNationality?.id === "string" ? saudiNationality.id : undefined
-    },
-    create: {
-      employeeNumber: "EMP-0001",
-      nationalId: employeeNationalId,
-      firstName: "Lana",
-      lastName: "Employee",
-      phone: "+966500000001",
-      hireDate: new Date("2026-01-01T00:00:00.000Z"),
-      status: "ACTIVE",
-      userId: employeeUser.id,
-      departmentId: typeof hrDepartment?.id === "string" ? hrDepartment.id : undefined,
-      positionId: typeof hrManagerPosition?.id === "string" ? hrManagerPosition.id : undefined,
-      branchId: typeof headOffice?.id === "string" ? headOffice.id : undefined,
-      employmentTypeId: typeof fullTime?.id === "string" ? fullTime.id : undefined,
-      nationalityId: typeof saudiNationality?.id === "string" ? saudiNationality.id : undefined
-    }
-  });
+  // The demo employee is seeded only when SEED_EMPLOYEE_PASSWORD is set, and
+  // an existing demo account's password/active state is never reset by seed.
+  const seedEmployeePassword = optionalSeedPassword("SEED_EMPLOYEE_PASSWORD");
+  if (seedEmployeePassword) {
+    const existingEmployeeUser = await prisma.user.findUnique({
+      where: { email: "employee.1000000001@lana.local" }
+    });
+    const employeeUser = existingEmployeeUser ?? await prisma.user.create({
+      data: {
+        name: "Lana Employee",
+        email: "employee.1000000001@lana.local",
+        emailVerified: new Date(),
+        passwordHash: await hashPassword(seedEmployeePassword),
+        isActive: true
+      }
+    });
+    if (employeeRoleId) await prisma.userRole.createMany({ data: [{ userId: employeeUser.id, roleId: employeeRoleId }], skipDuplicates: true });
+    await prisma.employee.upsert({
+      where: { nationalId: employeeNationalId },
+      update: {
+        employeeNumber: "EMP-0001",
+        firstName: "Lana",
+        lastName: "Employee",
+        phone: "+966500000001",
+        status: "ACTIVE",
+        userId: employeeUser.id,
+        departmentId: typeof hrDepartment?.id === "string" ? hrDepartment.id : undefined,
+        positionId: typeof hrManagerPosition?.id === "string" ? hrManagerPosition.id : undefined,
+        branchId: typeof headOffice?.id === "string" ? headOffice.id : undefined,
+        employmentTypeId: typeof fullTime?.id === "string" ? fullTime.id : undefined,
+        nationalityId: typeof saudiNationality?.id === "string" ? saudiNationality.id : undefined
+      },
+      create: {
+        employeeNumber: "EMP-0001",
+        nationalId: employeeNationalId,
+        firstName: "Lana",
+        lastName: "Employee",
+        phone: "+966500000001",
+        hireDate: new Date("2026-01-01T00:00:00.000Z"),
+        status: "ACTIVE",
+        userId: employeeUser.id,
+        departmentId: typeof hrDepartment?.id === "string" ? hrDepartment.id : undefined,
+        positionId: typeof hrManagerPosition?.id === "string" ? hrManagerPosition.id : undefined,
+        branchId: typeof headOffice?.id === "string" ? headOffice.id : undefined,
+        employmentTypeId: typeof fullTime?.id === "string" ? fullTime.id : undefined,
+        nationalityId: typeof saudiNationality?.id === "string" ? saudiNationality.id : undefined
+      }
+    });
+  } else {
+    console.info("Skipping demo employee seed: SEED_EMPLOYEE_PASSWORD is not set.");
+  }
   await client.reportDefinition.upsert({ where: { code: "HEADCOUNT" }, update: { name: "Headcount", module: "employees" }, create: { name: "Headcount", code: "HEADCOUNT", module: "employees", description: "Employee headcount by status and organization" } });
   await client.appSetting.upsert({ where: { key: "company.name" }, update: { value: "Lana HRMS" }, create: { key: "company.name", value: "Lana HRMS", description: "Company display name" } });
   await client.appSetting.upsert({ where: { key: "company.logo" }, update: { value: { url: "/favicon.svg" } }, create: { key: "company.logo", value: { url: "/favicon.svg" }, description: "Company logo URL" } });
   await client.announcement.upsert({ where: { id: "seed-announcement-welcome" }, update: { title: "Welcome to HRMS", body: "The HRMS platform is ready for your team.", isPublished: true, publishedAt: new Date() }, create: { id: "seed-announcement-welcome", title: "Welcome to HRMS", body: "The HRMS platform is ready for your team.", isPublished: true, publishedAt: new Date() } });
-  console.info("Seeded Lana HRMS data. Admin username: admin. Employee national ID: " + employeeNationalId);
+  console.info("Seeded Lana HRMS data. Admin username: admin.");
 }
 
 main().catch((error) => { console.error(error); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });
