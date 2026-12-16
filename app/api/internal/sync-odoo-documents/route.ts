@@ -26,10 +26,8 @@ function statusFor(error: unknown) {
  * the cookie-redirect gate specifically so the internal-token path works, not to skip
  * auth altogether.
  */
-export async function GET(request: NextRequest) {
-  return executeDocumentSync(request);
-}
-
+// POST only: this sync mutates employee documents, so it must never run
+// from a bare GET (link prefetch, crawler, or cross-site <img>).
 export async function POST(request: NextRequest) {
   return executeDocumentSync(request);
 }

@@ -1,10 +1,15 @@
 import crypto from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
-const DEFAULT_SECRET = "lana-hrms-development-integration-secret-change-me";
 
 function key() {
-  return crypto.createHash("sha256").update(process.env.INTEGRATION_SECRET || process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || DEFAULT_SECRET).digest();
+  const secret = process.env.INTEGRATION_SECRET || process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret) {
+    // Fail closed: a hardcoded fallback key in a public repository would
+    // make every encrypted integration secret decryptable by anyone.
+    throw new Error("INTEGRATION_SECRET (or AUTH_SECRET) must be set to encrypt integration secrets.");
+  }
+  return crypto.createHash("sha256").update(secret).digest();
 }
 
 export function encryptSecret(value: string) {
@@ -39,7 +44,7 @@ export function signWebhook(payload: string, secret: string) {
 export function verifyWebhookSignature(payload: string, signature: string | null, secret: string) {
   if (!signature || !secret) return false;
   const expected = signWebhook(payload, secret);
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 }
 
 export function createOAuthClientSecret() {

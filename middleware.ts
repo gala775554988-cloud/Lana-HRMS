@@ -18,11 +18,11 @@ const PUBLIC_API_PREFIXES = [
   "/api/attendance/biometric/zkteco", // authenticates via its own bearer token
   "/api/attendance/zkbio-sync", // authenticates via its own bearer token (ZKBIO_SYNC_TOKEN)
   "/api/integrations/odoo/sync/", // authenticates via internal sync token or session in requireOdooIntegrationAccess
-  "/api/enterprise/hospitals/cleanup", // data sanitization endpoint
   "/api/integrations/queue/process-jobs", // authenticates via CRON_SECRET, falls back to a real session check
   "/api/integrations/odoo/cron-sync", // authenticates via CRON_SECRET
   "/api/internal/odoo-employee-sync", // authenticates via internal sync token
-  "/api/internal/odoo-one-time-ce1bf82bdaf46ba6", // authenticates via internal sync token
+  // NOTE: the one-time Odoo sync route is intentionally NOT allow-listed:
+  // it duplicates odoo-employee-sync and must not keep a public surface.
   "/api/internal/sync-odoo-documents", // direct Odoo ir.attachment extraction endpoint
   "/api/attendance/odoo-sync", // authenticates via internal sync token
   "/api/public/", // re-exports enterprise-erp, which enforces its own auth

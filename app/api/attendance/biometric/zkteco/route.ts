@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from '@/lib/prisma';
 import { riyadhWorkDate } from '@/lib/attendance/sites';
 import { writeAuditLog } from '@/lib/audit';
@@ -11,7 +12,8 @@ function authorized(request: NextRequest) {
   const expected = process.env.ATTENDANCE_BRIDGE_TOKEN;
   if (!expected) return false;
   const header = request.headers.get('authorization') || request.headers.get('x-attendance-token') || '';
-  return header === `Bearer ${expected}` || header === expected;
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(header), digest(`Bearer ${expected}`)) || timingSafeEqual(digest(header), digest(expected));
 }
 
 function clean(value: unknown) { return String(value ?? '').trim(); }

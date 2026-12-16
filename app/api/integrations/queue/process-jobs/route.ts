@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { OdooSyncService, requireOdooIntegrationAccess } from "@/lib/integrations/odoo/sync";
@@ -14,10 +15,15 @@ function statusFor(error: unknown) {
   return 500;
 }
 
+function timingSafeEqualText(a: string, b: string) {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
 function isAuthorizedCronRequest(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return timingSafeEqualText(request.headers.get("authorization") || "", `Bearer ${secret}`);
 }
 
 async function processJobs(request: NextRequest, limit: number) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from '@/lib/prisma';
 import { riyadhWorkDate } from '@/lib/attendance/sites';
 import { writeAuditLog } from '@/lib/audit';
@@ -16,7 +17,7 @@ function authorized(request: NextRequest) {
   const expected = process.env.ZKBIO_SYNC_TOKEN;
   if (!expected) return false;
   const header = request.headers.get('authorization') || '';
-  return header === `Bearer ${expected}`;
+  return timingSafeEqual(createHash('sha256').update(header).digest(), createHash('sha256').update(`Bearer ${expected}`).digest());
 }
 
 function clean(value: unknown) {

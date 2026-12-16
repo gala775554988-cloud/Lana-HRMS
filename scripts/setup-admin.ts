@@ -18,12 +18,16 @@ async function main() {
   });
   console.log("✔ SUPER_ADMIN role verified.");
 
-  // 2. Hash the new password
-  const password = "Admin@Password123";
+  // 2. Hash the new password. It comes from the environment only --
+  // never hardcode or print an admin password.
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!password || password.length < 12) {
+    throw new Error("SEED_ADMIN_PASSWORD must be set to a password of at least 12 characters.");
+  }
   const hashedPassword = await bcrypt.hash(password, 12);
 
   // 3. Create or Update the admin user
-  const adminEmail = "admin@lana.local";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@lana.local";
   const adminUsername = "admin";
   
   const adminUser = await prisma.user.upsert({
@@ -60,7 +64,6 @@ async function main() {
   console.log("Admin Setup Completed Successfully!");
   console.log("Username: " + adminUsername);
   console.log("Email:    " + adminEmail);
-  console.log("Password: " + password);
   console.log("Role:     SUPER_ADMIN");
   console.log("Status:   ACTIVE");
   console.log("=========================================");
