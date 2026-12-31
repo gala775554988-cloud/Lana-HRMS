@@ -6,8 +6,7 @@
  "functions": {
   "api/index.py": {
    "includeFiles": "{*.py,index.html,static/**}",
-   "maxDuration": 60,
-   "memory": 1024
+   "maxDuration": 60
   }
  },
  "regions": [
