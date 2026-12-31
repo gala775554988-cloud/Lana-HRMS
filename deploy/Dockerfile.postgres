@@ -1,0 +1,9 @@
+# syntax=docker/dockerfile:1
+FROM postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+USER root
+RUN --mount=type=secret,id=build_ca set -eu; \
+    if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+    apk --no-cache upgrade && apk add --no-cache su-exec && rm -f /usr/local/bin/gosu /usr/local/bin/su-exec
+COPY deploy/security/gosu-suexec /usr/local/bin/gosu
+RUN chmod 0755 /usr/local/bin/gosu
+LABEL org.madar.infrastructure="PostgreSQL 16; patched Alpine; su-exec privilege drop instead of outdated Go helper"

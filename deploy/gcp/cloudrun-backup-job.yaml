@@ -1,0 +1,48 @@
+# Cloud Run Job: scheduled encrypted backup. backup_jobs.py writes a local
+# copy and an off-site copy; here both land on GCS FUSE mounts (two prefixes
+# of the backup bucket). Trigger hourly from Cloud Scheduler with the
+# madar-scheduler service account (roles/run.invoker on this job only).
+# The job itself decides daily/weekly/monthly tiers and never overwrites.
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: madar-hr-backup
+spec:
+  template:
+    spec:
+      parallelism: 1
+      taskCount: 1
+      template:
+        spec:
+          serviceAccountName: __BACKUP_SA__@__PROJECT__.iam.gserviceaccount.com
+          maxRetries: 1
+          timeoutSeconds: 1800
+          containers:
+            - image: __IMAGE__
+              command: [python, backup_jobs.py, run]
+              resources:
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: MADAR_ENV, value: production}
+                - {name: MADAR_BACKUP_LOCAL_DIR, value: /mnt/backups/local}
+                - {name: MADAR_BACKUP_OFFSITE_DIR, value: /mnt/backups/scheduled}
+                - name: DATABASE_URL
+                  valueFrom: {secretKeyRef: {name: madar-database-url, key: latest}}
+                - name: MADAR_BACKUP_KEY
+                  valueFrom: {secretKeyRef: {name: madar-backup-key, key: latest}}
+                - name: MADAR_DATA_KEYS
+                  valueFrom: {secretKeyRef: {name: madar-data-keys, key: latest}}
+                - name: MADAR_DATA_ACTIVE_KEY
+                  valueFrom: {secretKeyRef: {name: madar-data-active-key, key: latest}}
+                - name: MADAR_BACKUP_OPERATOR
+                  valueFrom: {secretKeyRef: {name: madar-backup-operator, key: latest}}
+              volumeMounts:
+                - {name: backups, mountPath: /mnt/backups}
+                - {name: pg-ca, mountPath: /run/madar, readOnly: true}
+          volumes:
+            - name: backups
+              csi:
+                driver: gcsfuse.run.googleapis.com
+                volumeAttributes: {bucketName: __BACKUP_BUCKET__}
+            - name: pg-ca
+              secret: {secretName: madar-pg-ca, items: [{key: latest, path: pg-ca.crt}]}

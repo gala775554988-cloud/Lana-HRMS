@@ -1,0 +1,1 @@
+{"lifecycle":{"rule":[{"action":{"storageClass":"NEARLINE","type":"SetStorageClass"},"condition":{"age":35,"matchesPrefix":["scheduled/"]}},{"action":{"storageClass":"ARCHIVE","type":"SetStorageClass"},"condition":{"age":400,"matchesPrefix":["scheduled/"]}}]}}

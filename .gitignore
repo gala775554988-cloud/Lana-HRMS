@@ -1,49 +1,32 @@
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
-
-# testing
-/coverage
-/test-results
-/playwright-report
-tests/smoke/.env.smoke
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+backups/
+data/
+*.key
 *.pem
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+*.automation.lock
 
-# local env files
+*.enc
+.enterprise-secrets/
+secrets/
+*.pfx
+
+node_modules/
 .env
-.env*.local
-.env.production
-.env.development
-
-# vercel
-.vercel
-
-# local filesystem fallback for /api/uploads when Supabase Storage isn't configured
-/public/uploads/
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-.env*
-.localperf/
-.env.local
-
-# local-only attendance bridge config/state (secrets + sync cursor, never committed)
-scripts/zkbio-attendance-sync.env
-scripts/zkbio-attendance-sync.state.json
+.env.*
+!.env.example
+*.db
+*.db-*
+__pycache__/
+node_modules/
+.venv/
+*.pem
+*.key

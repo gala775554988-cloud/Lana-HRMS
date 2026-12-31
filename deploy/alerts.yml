@@ -1,0 +1,24 @@
+groups:
+  - name: madar
+    rules:
+      - alert: MadarUnavailable
+        expr: up{job="madar"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: 'MADAR scrape unavailable; inspect application and database'}
+      - alert: MadarServerErrors
+        expr: sum(rate(madar_http_requests_total{status_class="5xx"}[5m])) > 1
+        for: 5m
+        labels: {severity: warning}
+      - alert: MadarBackupFailed
+        expr: madar_backup_failed_runs > 0
+        for: 1m
+        labels: {severity: critical}
+      - alert: MadarBackupStale
+        expr: time() - madar_backup_last_success_timestamp_seconds > 90000
+        for: 5m
+        labels: {severity: critical}
+      - alert: MadarDatabaseUnavailable
+        expr: madar_database_up == 0
+        for: 1m
+        labels: {severity: critical}

@@ -1,0 +1,129 @@
+name: madar-enterprise
+x-app: &app
+  build:
+    context: ..
+  image: madar-hr:rc57
+  user: '10001:10001'
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  env_file: ${MADAR_SECRETS_ENV:?Set an external 0600 secrets env file}
+  environment: &environment
+    NO_PROXY: localhost,127.0.0.1,app,worker,database,prometheus,grafana
+    MADAR_ENV: ${MADAR_ENV:-staging}
+    MADAR_DB_AUTO_MIGRATE: '0'
+    MADAR_HOST: 0.0.0.0
+    MADAR_SECURE_COOKIE: '1'
+    MADAR_MAX_CONNECTIONS: '64'
+    MADAR_POOL_SIZE: '8'
+    MADAR_LOG_JSON: '1'
+    PORT: '8080'
+  networks: [backend,egress]
+services:
+  database:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.postgres
+    image: madar-postgres:rc57
+    env_file: ${MADAR_DATABASE_SECRETS_ENV:?Set separate PostgreSQL credentials file}
+    environment:
+      POSTGRES_DB: madar
+      POSTGRES_USER: madar_migration
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=/tls/server.crt, -c, ssl_key_file=/tls/server.key, -c, ssl_min_protocol_version=TLSv1.2, -c, password_encryption=scram-sha-256, -c, hba_file=/etc/postgresql/pg_hba.conf]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ${MADAR_POSTGRES_TLS_DIR:?Provision TLS files owned by PostgreSQL uid 70 for alpine}:/tls:ro
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U madar_migration -d madar]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  app:
+    <<: *app
+    depends_on:
+      database: {condition: service_healthy}
+    volumes:
+      - ${MADAR_POSTGRES_CA_FILE:?Set trusted database CA}:/run/madar/pg-ca.crt:ro
+  worker:
+    <<: *app
+    env_file: ${MADAR_WORKER_SECRETS_ENV:?Set separate worker secrets file}
+    command: [python, server.py, --automation-worker]
+    environment:
+      <<: *environment
+      MADAR_RUN_INTEGRATIONS: '1'
+    depends_on:
+      database: {condition: service_healthy}
+    volumes:
+      - ${MADAR_POSTGRES_CA_FILE:?Set trusted database CA}:/run/madar/pg-ca.crt:ro
+  proxy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.caddy
+    image: madar-caddy:rc57
+    environment:
+      MADAR_DOMAIN: ${MADAR_DOMAIN:?Set deployment domain}
+      NO_PROXY: localhost,127.0.0.1,app,worker,database,prometheus,grafana
+    ports: ['80:80','443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    networks: [backend,public]
+    depends_on: [app]
+    restart: unless-stopped
+  prometheus:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.prometheus
+    image: madar-prometheus:rc57
+    profiles: [monitoring]
+    environment:
+      NO_PROXY: localhost,127.0.0.1,app,worker,database,prometheus,grafana
+    command: [--config.file=/etc/prometheus/prometheus.yml]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${MADAR_METRICS_TOKEN_FILE:?Set token file}:/run/secrets/metrics-token:ro
+      - promdata:/prometheus
+    networks: [backend]
+    restart: unless-stopped
+  grafana:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.grafana
+    image: madar-grafana:rc57
+    profiles: [monitoring]
+    env_file: ${MADAR_GRAFANA_SECRETS_ENV:?Set separate Grafana credentials file}
+    environment:
+      NO_PROXY: localhost,127.0.0.1,app,worker,database,prometheus,grafana
+      MADAR_ENV: ${MADAR_ENV:-staging}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports: ['127.0.0.1:3000:3000']
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ${MADAR_POSTGRES_CA_FILE:?Set trusted database CA}:/run/madar/pg-ca.crt:ro
+    networks: [backend]
+    restart: unless-stopped
+networks:
+  backend: {internal: true}
+  public: {}
+  egress: {}
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}
+  promdata: {}
+  grafana_data: {}

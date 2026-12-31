@@ -1,0 +1,61 @@
+# Cloud Run service (automation worker). Internal ingress only, exactly one
+# instance; the PostgreSQL advisory lock also prevents a second worker.
+# The worker process does not serve HTTP, so no port/probes are declared;
+# Cloud Run requires a listening port for services — if the platform rejects
+# this, run it as a Cloud Run Job on a frequent schedule with
+# --automation-once instead (documented in README.md).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: madar-hr-worker
+  annotations:
+    run.googleapis.com/ingress: internal
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/cpu-throttling: "false"
+    spec:
+      serviceAccountName: __WORKER_SA__@__PROJECT__.iam.gserviceaccount.com
+      containers:
+        - image: __IMAGE__
+          args: [--automation-worker]
+          resources:
+            limits: {cpu: "0.5", memory: 256Mi}
+          env:
+            - {name: MADAR_ENV, value: production}
+            - {name: MADAR_SECURE_COOKIE, value: "1"}
+            - {name: MADAR_MFA_ENFORCEMENT, value: "on"}
+            - {name: MADAR_DB_AUTO_MIGRATE, value: "0"}
+            - {name: MADAR_RUN_INTEGRATIONS, value: "1"}
+            - {name: MADAR_LOG_JSON, value: "1"}
+            - {name: MADAR_STORAGE_ENCRYPTION_ATTESTED, value: "1"}
+            - {name: MADAR_RELEASE_APPROVAL_FILE, value: /run/madar-approval/approval.json}
+            - name: DATABASE_URL
+              valueFrom: {secretKeyRef: {name: madar-database-url, key: latest}}
+            - name: MADAR_MFA_KEY
+              valueFrom: {secretKeyRef: {name: madar-mfa-key, key: latest}}
+            - name: MADAR_BANK_KEY
+              valueFrom: {secretKeyRef: {name: madar-bank-key, key: latest}}
+            - name: MADAR_BACKUP_KEY
+              valueFrom: {secretKeyRef: {name: madar-backup-key, key: latest}}
+            - name: MADAR_DATA_KEYS
+              valueFrom: {secretKeyRef: {name: madar-data-keys, key: latest}}
+            - name: MADAR_DATA_ACTIVE_KEY
+              valueFrom: {secretKeyRef: {name: madar-data-active-key, key: latest}}
+            - name: MADAR_AUDIT_KEYS
+              valueFrom: {secretKeyRef: {name: madar-audit-keys, key: latest}}
+            - name: MADAR_AUDIT_ACTIVE_KEY
+              valueFrom: {secretKeyRef: {name: madar-audit-active-key, key: latest}}
+            - name: MADAR_METRICS_TOKEN
+              valueFrom: {secretKeyRef: {name: madar-metrics-token, key: latest}}
+          volumeMounts:
+            - {name: pg-ca, mountPath: /run/madar, readOnly: true}
+            - {name: release-approval, mountPath: /run/madar-approval, readOnly: true}
+      volumes:
+        - name: pg-ca
+          secret: {secretName: madar-pg-ca, items: [{key: latest, path: pg-ca.crt}]}
+        - name: release-approval
+          secret: {secretName: madar-release-approval, items: [{key: latest, path: approval.json}]}
