@@ -1,0 +1,16 @@
+[Unit]
+Description=MADAR encrypted backup and verified off-site copy
+After=network-online.target
+[Service]
+Type=oneshot
+User=madar-backup
+Group=madar-backup
+WorkingDirectory=/opt/madar
+EnvironmentFile=/etc/madar/backup.env
+ExecStart=/opt/madar/.venv/bin/python /opt/madar/backup_jobs.py run
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/madar /mnt/madar-offsite

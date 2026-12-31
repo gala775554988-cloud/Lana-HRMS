@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/core":"^6.0.0","@capacitor/ios":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"},"name":"madar-hr-ios-shell","private":true,"scripts":{"cap:open":"cap open ios","cap:sync":"cap sync ios"},"version":"1.0.0"}

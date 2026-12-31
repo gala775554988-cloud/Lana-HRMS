@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#e86a1c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="/static/icons/favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="لانا HR">
+<title>لانا HR</title>
+<meta name="description" content="لانا HR — نظام موارد بشرية متكامل: ملفات الموظفين والحضور والإجازات والرواتب والطلبات في مكان واحد آمن، بصلاحيات دقيقة لكل دور.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="لانا HR">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="لانا HR — نظام الموارد البشرية">
+<meta property="og:description" content="نظام موارد بشرية متكامل: ملفات الموظفين والحضور والإجازات والرواتب والطلبات في مكان واحد آمن، بصلاحيات دقيقة لكل دور.">
+<meta property="og:url" content="/">
+<meta property="og:image" content="/static/og-lana-hr.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="لانا HR — نظام الموارد البشرية">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="لانا HR — نظام الموارد البشرية">
+<meta name="twitter:description" content="نظام موارد بشرية متكامل: ملفات الموظفين والحضور والإجازات والرواتب والطلبات في مكان واحد آمن، بصلاحيات دقيقة لكل دور.">
+<meta name="twitter:image" content="/static/og-lana-hr.png">
+<meta name="twitter:image:alt" content="لانا HR — نظام الموارد البشرية">
+<link rel="stylesheet" href="/static/tokens.css?v=design1"><link rel="stylesheet" href="/static/app.css?v=select1">
+<link rel="preload" href="/static/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<a class="skip-link" href="#content">انتقل إلى المحتوى</a>
+<section id="login" class="login">
+ <div class="login-bg" aria-hidden="true"><i class="orb orb-a"></i><i class="orb orb-b"></i><i class="orb orb-c"></i></div>
+ <div class="login-shell">
+  <div class="login-intro">
+   <div class="login-brandline"><span class="login-mark" aria-hidden="true"><img id="loginMarkLogo" src="/static/icons/logo-tanawul.png" alt="" width="64" height="64" fetchpriority="high" decoding="async"></span><div><strong>لانا <span dir="ltr">HR</span></strong><small>نظام الموارد البشرية</small></div></div>
+   <span class="eyebrow login-eyebrow">لانا</span>
+   <h1>أهلًا بك في<br><em>مساحة عملك.</em></h1>
+   <p>كل شؤون موظفيك وعملياتك اليومية في مكان واحد آمن، بصلاحيات دقيقة لكل دور.</p>
+   <ul class="login-features">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span><strong>ملفات الموظفين</strong><small>بيانات مرتبة وصلاحيات من الجذور</small></span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span><strong>الحضور والإجازات</strong><small>طلبات وموافقات بمسارات واضحة</small></span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span><strong>أمان مؤسسي</strong><small>مصادقة ثنائية وسجل تدقيق كامل</small></span></li>
+   </ul>
+   <p class="login-quote">رعاية باهتمام… وعطاء بإنسانية… وثقة تدوم</p>
+  </div>
+  <div class="login-panel">
+   <div id="loginCompany" class="login-company" hidden></div>
+   <div class="login-panel-heading"><span class="eyebrow">مساحة العمل</span><h2>تسجيل الدخول</h2><p class="muted">أدخل بيانات حساب العمل للمتابعة إلى حسابك.</p></div>
+   <form id="loginForm" method="post" action="/api/login" novalidate>
+    <label class="login-field"><span>اسم المستخدم <small>(للموظف: رقم الهوية)</small></span><span class="field-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 17c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14 9h5M14 13h5"/></svg><input name="username" inputmode="numeric" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100" placeholder="رقم الهوية أو اسم المستخدم"></span></label>
+    <label class="login-field"><span>كلمة المرور</span><span class="field-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input name="password" type="password" autocomplete="current-password" required maxlength="1024" placeholder="••••••••••"><button type="button" id="togglePassword" class="toggle-password" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <details class="mfa-options"><summary>المصادقة الثنائية أو رمز الاسترداد</summary><p class="muted">المصادقة الثنائية إلزامية للجميع. إذا لم تفعّلها بعد، اترك خانة الرمز فارغة واضغط «تسجيل الدخول» وستظهر لك شاشة الإعداد.</p><label class="login-field"><span>رمز المصادقة أو الاسترداد</span><span class="field-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><input name="code" autocomplete="one-time-code" maxlength="80" inputmode="text" placeholder="رمز من 6 أرقام"></span></label></details>
+    <div class="login-remember"><span class="remember-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span><span><strong>تذكّرني مفعّل</strong><small>يبقى دخولك محفوظًا 30 يومًا ويتجدد مع الاستخدام</small></span></div>
+    <button class="login-submit"><span>تسجيل الدخول</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>
+   </form>
+   <p id="loginError" role="alert"></p><div id="ssoOptions"></div>
+   <button id="loginRecovery" class="text-button login-recovery" type="button">المساعدة في استعادة الحساب</button>
+   <p class="login-security"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>يُقفل الدخول إذا لم تفتح النظام 7 أيام. لا تشارك كلمة المرور أو رموز المصادقة مع أي شخص.</span></p>
+  </div>
+ </div>
+ <footer class="login-footer"><span dir="ltr">TANAWUL HR</span><button class="text-button" id="loginLanguage" type="button" lang="en">English</button><span>مساحة مؤسسية مستقلة</span></footer>
+</section>
+<div id="app" hidden>
+ <aside class="sidebar"><div class="sidebar-brand"><div class="wordmark"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>لانا<span class="wordmark-hr" dir="ltr">HR</span></span></div><button id="collapseNav" class="icon-button" aria-label="طي القائمة"></button></div><div class="company-switcher"><span class="company-avatar" id="companyAvatar">ت</span><div><strong id="companyLabel">مساحة العمل</strong><small id="workspaceName">إدارة المنشأة</small></div></div><nav id="nav" aria-label="التنقل الرئيسي"></nav><div class="sidebar-footer"><span class="version-label" dir="ltr">لانا HR</span><button id="workspaceHelp" class="text-button">دليل الاستخدام</button></div></aside>
+ <div class="workspace"><div class="topbar"><div class="topbar-start"><button class="icon-button mobile-menu" id="mobileMenu" aria-controls="nav" aria-expanded="false" aria-label="قائمة الخدمات"></button><button id="openSearch" class="global-search" aria-label="ابحث في مساحة العمل"><span class="search-icon"></span><span>ابحث في مساحة العمل</span><kbd>Ctrl K</kbd></button></div><div class="topbar-actions"><span class="workspace-environment" id="workspaceEnvironment">رسمي</span><button id="languageToggle" class="text-button" type="button" lang="en">English</button><button id="problemReportButton" class="text-button problem-report-button" type="button" aria-label="بلّغ عن مشكلة"><span class="problem-report-label">بلّغ عن مشكلة</span></button><button id="notificationsButton" class="icon-button" aria-label="مركز الإشعارات"></button><button id="personalSettings" class="icon-button" aria-label="تفضيلات العرض"></button><span class="topbar-divider"></span><button id="accountSecurity" class="user-chip"><span class="user-avatar" id="userAvatar">م</span><span id="userRole">أمان حسابي</span></button><button id="logout" class="icon-button" aria-label="تسجيل الخروج" title="تسجيل الخروج"></button></div></div>
+ <main><nav id="breadcrumbs" class="breadcrumbs" aria-label="مسار التنقل"></nav><header class="page-header"><div><div class="page-kicker" id="sectionLabel">مساحة العمل</div><h1 id="heading">الرئيسية</h1><p id="pageDescription"></p></div><div class="page-actions" id="pageActions"></div></header><div id="message" hidden role="alert"></div><div id="content" tabindex="-1"></div><footer class="workspace-footer"><span id="footerCompany">لانا HR</span><span id="footerContext">بيانات حسب صلاحيات الحساب</span></footer></main></div>
+ <button id="navBackdrop" class="nav-backdrop" aria-label="إغلاق قائمة الخدمات" hidden></button>
+</div>
+<dialog class="profile-dialog" id="profileDialog"><div class="profile-dialog-bar"><button class="profile-back" id="closeProfile" type="button"><span aria-hidden="true">→</span> رجوع</button><span class="profile-dialog-title">الملف الوظيفي</span><button class="profile-close-x" id="closeProfileX" type="button" aria-label="إغلاق الملف">✕</button></div><div id="profileBody"></div></dialog>
+<dialog class="profile-dialog" id="accountDialog"><div id="accountBody"></div><button class="secondary" id="accountClose">إغلاق</button></dialog>
+<dialog id="workspaceDialog" class="workspace-dialog"><header class="dialog-heading"><button id="workspaceDialogBack" class="secondary" type="button">رجوع</button><h2 id="workspaceDialogTitle"></h2><button id="workspaceDialogClose" class="icon-button" aria-label="إغلاق"></button></header><div id="workspaceDialogBody"></div></dialog>
+<script src="/static/icons.js" defer></script><script src="/static/views.js?v=select1" defer></script><script src="/static/ui-data.js?v=select1" defer></script><script src="/static/ui.js?v=select1" defer></script><script src="/static/app.js?v=select1" defer></script><script src="/static/pwa.js?v=i18n1" defer></script>
+</body></html>
