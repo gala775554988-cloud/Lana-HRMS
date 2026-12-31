@@ -1,0 +1,27 @@
+/* لانا HR — ملف التصميم الواحد (اتجاه جسر، برتقالي لانا رئيسي) 2026-12-26
+   لونان: أبيض/رمادي فاتح للخلفيات والبطاقات، كحلي غامق للنصوص والعناوين.
+   لون مميز واحد: برتقالي لانا للزر الرئيسي والعناصر النشطة فقط.
+   الخط: IBM Plex Sans Arabic مستضاف ذاتيًا. كل الصفحات تلتزم بهذه القيم. */
+@font-face{font-family:IBM Plex Sans Arabic;src:url('/static/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:IBM Plex Sans Arabic;src:url('/static/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:IBM Plex Sans Arabic;src:url('/static/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:IBM Plex Sans Arabic;src:url('/static/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:light;
+--brand:#e86a1c;--brand-action:#c2510a;--brand-deep:#9a4208;--brand-soft:#fdf1e7;--brand-line:#f3d9c2;
+--secondary:#16283c;--ink:#16283c;--ink-secondary:#3f5269;--muted:#5f7186;
+--line:#e5e9ef;--line-strong:#ccd5df;--canvas:#f6f7f9;--surface:#fff;--surface-raised:#fafbfc;--surface-selected:#fdf1e7;
+--focus:#c2510a;--danger:#b3261e;
+--success-ink:#166534;--success-bg:#f0fdf4;--pending-ink:#92400e;--pending-bg:#fffbeb;
+--rejected-ink:#b91c1c;--rejected-bg:#fef2f2;--complete-ink:#166534;--complete-bg:#f0fdf4;
+--overdue-ink:#9f1239;--overdue-bg:#fff1f2;
+--hr:var(--ink);--finance:var(--ink);--attendance:var(--ink);--requests:var(--ink);
+--recruitment:var(--ink);--performance:var(--ink);--training:var(--ink);--technical:var(--ink);
+--module:var(--ink);--module-action:var(--brand-action);
+--space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+--radius-control:.5rem;--radius-panel:.75rem;--radius-small:.375rem;
+--font:IBM Plex Sans Arabic,Segoe UI,Tahoma,sans-serif;
+--text-xs:.8125rem;--text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.375rem;--text-heading:2rem;
+--sidebar-width:16rem;--topbar-height:4rem;--control-height:2.75rem;--row-space:.9rem;
+--popover-shadow:0 12px 32px rgb(22 40 60/.12);--panel-shadow:none}
+[data-area]{--module:var(--ink);--module-action:var(--brand-action)}
+[data-density=compact]{--row-space:.55rem;--control-height:2.5rem}
