@@ -38,6 +38,5 @@
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
    }
   }
- ],
- "outputDirectory": "."
+ ]
 }
