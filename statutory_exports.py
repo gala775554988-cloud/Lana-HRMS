@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS statutory_exports(id INTEGER PRIMARY KEY,org INTEGER 
 KINDS = ('wps_internal', 'gosi_internal')
 CHECKLIST = [
     'الحصول على مواصفة ملف حماية الأجور الرسمية الحالية من مدد/البنك المعتمد والتحقق من صيغتها وترميزها.',
+    'رفع ملف الأجور المختوم في منصة مدد خلال 30 يومًا من الاستحقاق (منذ 1 مارس 2025)؛ نسبة الالتزام في مدد هي المرجع.',
+    'صيغة SIF العامة ملف نصي txt حقوله مفصولة بـ Tab، وقالب بنك المنشأة هو المرجع؛ الملف المختوم لا يُفتح ولا يُعدَّل بعد استلامه.',
     'اعتماد حساب المنشأة وربطه بمنصة مدد وصلاحيات الرفع الرسمية.',
     'الحصول على مواصفة ملف التأمينات الاجتماعية الرسمية وربط حساب المنشأة في GOSI.',
     'اختبار قبول رسمي على بيئة الجهة قبل أي إرسال ببيانات حقيقية.',
@@ -62,25 +64,87 @@ def _store(c, u, kind, period, run, rows, total, content):
     return i
 
 
-def prepare_wps(c, u, d):
-    """Internal wage-file preparation from a finally-approved payroll run."""
-    core.require(u, 'admin', 'finance')
-    d = validation.payload(d)
-    rid = validation.identifier(d, 'run')
-    run = c.execute("SELECT * FROM payroll WHERE org=? AND id=? AND status='approved'",
-                    (u['org'], rid)).fetchone()
-    if not run:
-        raise core.Error('يلزم مسير معتمد نهائيًا قبل تجهيز بيانات حماية الأجور')
-    rows = c.execute(
-        'SELECT e.number,e.name,l.base,l.allowance,l.deduction,l.net,'
+def _wps_rows(c, u, rid):
+    return c.execute(
+        'SELECT e.id AS employee,e.number,e.name,e.active,l.base,'
+        'l.allowance,l.deduction,l.net,'
         "COALESCE(b.last4,'') AS iban_last4 FROM payroll_lines l "
         'JOIN employees e ON e.org=l.org AND e.id=l.employee '
         'LEFT JOIN bank_accounts b ON b.org=l.org AND b.employee=l.employee '
         "AND b.status='approved' WHERE l.org=? AND l.run=? ORDER BY e.number",
         (u['org'], rid)).fetchall()
+
+
+def validate_wps(c, u, d):
+    """Pre-export WPS check naming every gap; exports nothing.
+
+    Problems: no approved IBAN, net not positive, archived employee in
+    the run, identity number not on file (presence only — the number
+    itself is never returned)."""
+    core.require(u, 'admin', 'finance')
+    d = validation.payload(d)
+    rid = validation.identifier(d, 'run')
+    run = c.execute('SELECT * FROM payroll WHERE org=? AND id=?',
+                    (u['org'], rid)).fetchone()
+    if not run:
+        raise core.Error('المسير: هذا المسير غير موجود', field='run')
+    if run['status'] != 'approved':
+        raise core.Error('يلزم مسير معتمد نهائيًا قبل تجهيز بيانات '
+                         'حماية الأجور', field='run')
+    rows = _wps_rows(c, u, rid)
     if not rows:
-        raise core.Error('لا توجد سطور رواتب')
-    missing = [r['number'] for r in rows if not r['iban_last4']]
+        raise core.Error('لا توجد سطور رواتب في هذا المسير', field='run')
+    identity = None
+    try:
+        identity = {r[0] for r in c.execute(
+            'SELECT employee FROM employee_details WHERE org=? AND '
+            '(identity_hmac IS NOT NULL OR identity_cipher IS NOT NULL)',
+            (u['org'],))}
+    except Exception:
+        identity = None
+    problems = []
+    for r in rows:
+        gaps = []
+        if not r['active']:
+            gaps.append('موظف مؤرشف في المسير')
+        if not r['iban_last4']:
+            gaps.append('لا يوجد آيبان معتمد')
+        if r['net'] <= 0:
+            gaps.append('الصافي صفر أو سالب')
+        if identity is not None and r['employee'] not in identity:
+            gaps.append('رقم الهوية/الإقامة غير مسجل في الملف')
+        if gaps:
+            problems.append({'employee': r['employee'],
+                             'number': r['number'], 'name': r['name'],
+                             'gaps': gaps})
+    result = {'run': rid, 'period': run['period'], 'rows': len(rows),
+              'problems': problems, 'ready': not problems,
+              'official': False}
+    core.audit(c, u, 'statutory_export.wps_validated',
+               {'run': rid, 'problems': len(problems)})
+    return result
+
+
+def prepare_wps(c, u, d):
+    """Internal wage-file preparation from a finally-approved payroll run.
+
+    Blocked until validate_wps is clean: the rejection names the
+    employees and exactly what is missing."""
+    check = validate_wps(c, u, d)
+    if check['problems']:
+        named = '؛ '.join(
+            f"{p['name']} ({p['number']}): {'، '.join(p['gaps'])}"
+            for p in check['problems'][:10])
+        more = (f" وغيرهم {len(check['problems']) - 10}"
+                if len(check['problems']) > 10 else '')
+        raise core.Error(
+            'حماية الأجور: لا يمكن التصدير قبل إكمال النقص — '
+            f'{named}{more}', field='run')
+    rid = check['run']
+    run = c.execute("SELECT * FROM payroll WHERE org=? AND id=? AND status='approved'",
+                    (u['org'], rid)).fetchone()
+    rows = _wps_rows(c, u, rid)
+    missing = []
     content = _csv(
         ['employee_number', 'employee_name', 'period', 'base_halalas',
          'allowance_halalas', 'deduction_halalas', 'net_halalas', 'iban_last4'],

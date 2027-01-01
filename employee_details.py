@@ -45,7 +45,9 @@ SECTIONS = {
     'job': ('join_date', 'job_title', 'job_type', 'branch', 'unit',
             'grade', 'manager_id'),
     'contract': ('contract_type', 'contract_duration_months',
-                 'probation_months'),
+                 'probation_months', 'contract_qiwa_documented'),
+    'health': ('scfhs_license_expiry', 'bls_expiry', 'acls_expiry',
+               'gosi_new_system'),
     'salary': ('housing_sar', 'transport_sar', 'other_allowance_sar',
                'social_insurance_cost_sar', 'fees_sar'),
     'bank': ('bank_name',),
@@ -61,13 +63,16 @@ CHOICES = {
     'id_type': ('national', 'residency'),
     'job_type': ('full_time', 'part_time', 'contract', 'temporary'),
     'contract_type': ('fixed', 'unlimited'),
+    'contract_qiwa_documented': ('yes', 'no'),
+    'gosi_new_system': ('yes', 'no'),
     'role': ('employee', 'supervisor', 'manager', 'hr', 'hr_manager',
              'finance',
              'payroll', 'admin'),
 }
 DATE_KEYS = ('birth_date', 'id_expiry_date', 'passport_issue_date',
              'passport_expiry_date', 'join_date',
-             'insurance_expiry')
+             'insurance_expiry', 'scfhs_license_expiry',
+             'bls_expiry', 'acls_expiry')
 EMAIL_KEYS = ('work_email', 'personal_email')
 MOBILE_KEYS = ('mobile', 'emergency_mobile')
 INT_RANGES = {'contract_duration_months': (1, 600),
@@ -86,6 +91,10 @@ FIELD_LABELS = {
     'passport_issue_date': 'إصدار الجواز',
     'passport_expiry_date': 'انتهاء الجواز', 'join_date': 'تاريخ المباشرة',
     'insurance_expiry': 'انتهاء التأمين', 'role': 'الدور',
+    'contract_qiwa_documented': 'توثيق العقد في قوى',
+    'scfhs_license_expiry': 'انتهاء الرخصة المهنية (هيئة التخصصات الصحية)',
+    'bls_expiry': 'انتهاء اعتماد BLS', 'acls_expiry': 'انتهاء اعتماد ACLS',
+    'gosi_new_system': 'مشترك تأمينات جديد أول مرة من 3 يوليو 2024 (نظام 1445)',
     'manager_id': 'المدير المباشر',
     'opening_balance_days': 'رصيد الإجازة الافتتاحي',
     'contract_duration_months': 'مدة العقد بالأشهر',

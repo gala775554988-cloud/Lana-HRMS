@@ -13,6 +13,7 @@ import text_search
 ALL_PAGES = (
     'home', 'selfService', 'notices',
     'employees', 'archive', 'contracts', 'personnel', 'structure', 'hospitals',
+    'compliance',
     'documents', 'benefits', 'discipline', 'exits',
     'payroll', 'payslips', 'banking', 'insurance', 'employerCosts',
     'ledger', 'costing', 'grades', 'planning', 'loans', 'accounts',
@@ -31,7 +32,7 @@ _EMPLOYEE = (
     'documents', 'benefits', 'training', 'flex',
 )
 _SUPERVISOR = _EMPLOYEE + (
-    'employees', 'hospitals', 'attendance', 'approvals', 'reviewInbox', 'performance',
+    'employees', 'hospitals', 'compliance', 'attendance', 'approvals', 'reviewInbox', 'performance',
     'assets',
 )
 _MANAGER = _SUPERVISOR + (
@@ -40,7 +41,7 @@ _MANAGER = _SUPERVISOR + (
 )
 _HR = (
     'home', 'selfService', 'notices', 'employees', 'archive', 'contracts', 'personnel',
-    'structure', 'hospitals', 'documents', 'benefits', 'discipline', 'exits',
+    'structure', 'hospitals', 'compliance', 'documents', 'benefits', 'discipline', 'exits',
     'grades', 'planning', 'attendance', 'attendanceRequests', 'shifts',
     'worktime', 'leave', 'leavePolicy', 'reviewInbox', 'approvals',
     'flex', 'tasks', 'assets', 'recruitment', 'performance', 'training',
@@ -51,11 +52,11 @@ _HR_MANAGER = _HR + (
     'loans', 'accounts', 'expenses',
 )
 _PAYROLL = (
-    'home', 'notices', 'selfService', 'hospitals', 'payroll', 'payslips', 'banking',
+    'home', 'notices', 'selfService', 'hospitals', 'compliance', 'payroll', 'payslips', 'banking',
     'insurance', 'reports', 'tasks', 'documents', 'flex',
 )
 _FINANCE = (
-    'home', 'selfService', 'notices', 'employees', 'hospitals', 'payroll', 'payslips', 'banking',
+    'home', 'selfService', 'notices', 'employees', 'hospitals', 'compliance', 'payroll', 'payslips', 'banking',
     'insurance', 'employerCosts', 'ledger', 'costing', 'grades',
     'planning', 'loans', 'accounts', 'expenses', 'reviewInbox',
     'approvals', 'tasks', 'reports', 'saas',
@@ -141,7 +142,8 @@ PAGE_SECTIONS = {
     'selfService': ('people', 'work'),
     'employees': ('people',), 'archive': ('people',),
     'contracts': ('people',), 'personnel': ('people',),
-    'structure': ('people',), 'hospitals': ('people',), 'grades': ('people',),
+    'structure': ('people',), 'hospitals': ('people',), 'compliance': ('people',),
+    'grades': ('people',),
     'documents': ('people', 'ops'), 'benefits': ('people', 'talent'),
     'discipline': ('people', 'talent'), 'exits': ('people', 'talent'),
     'recruitment': ('people', 'talent'),
@@ -388,6 +390,7 @@ ROLE_DESCRIPTIONS = {
 PAYROLL_ROUTE_PREFIXES = (
     '/api/payroll', '/api/banking/', '/api/payslips/', '/api/insurance/',
     '/api/exports/wps', '/api/exports/gosi', '/api/hospitals/', '/api/reports/',
+    '/api/compliance/',
     '/api/ui/', '/api/account/', '/api/portal/', '/api/employees/profile',
     '/api/approvals/read', '/api/automation/read', '/api/logout',
     '/api/problem-reports/submit',

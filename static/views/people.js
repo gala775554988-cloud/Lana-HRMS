@@ -201,3 +201,42 @@ function renderHospitals(){
   bind('hospitalAssignForm','hospitals/assign',d=>({...d,employee:+d.employee,hospital:+d.hospital,hospital_department:d.hospital_department?+d.hospital_department:null,effective_date:d.effective_date||undefined}));
  }
 }
+
+function renderCompliance(){
+ const bucketLabel={expired:'منتهي',d30:'خلال 30 يومًا',d60:'خلال 60 يومًا',d90:'خلال 90 يومًا',ok:'ساري',missing:'غير مسجل'};
+ const hospOptions=(state.hospitals||[]).filter(h=>h.status==='active').map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join('');
+ let body=section('لوحة الامتثال',`<p class="muted">انتهاء الإقامة والجواز والتأمين والعقد والتسجيل المهني (هيئة التخصصات، سنتان) وBLS/ACLS، والعقود غير الموثقة في قوى، والسعودة التقديرية بأوزان نطاقات — ضمن نطاق مستشفاك فقط، وبدون أرقام هوية أو آيبان. المنتهي بالأحمر.</p><div class="filters"><label>المستشفى<select id="complianceHospital"><option value="">كل المستشفيات ضمن نطاقي</option>${hospOptions}</select></label></div><div id="complianceBody"><p class="muted">جارٍ التحميل…</p></div>`);
+ body+=section('حاسبات نظام العمل (تقديرية)',`<form id="calcForm"><label>الحاسبة<select name="kind" id="calcKind"><option value="end_of_service">مكافأة نهاية الخدمة</option><option value="annual_leave">الإجازة السنوية</option><option value="overtime">العمل الإضافي (مناوبات)</option><option value="gosi">التأمينات الاجتماعية GOSI</option><option value="maternity">إجازة الوضع</option></select></label><div id="calcFields"></div><button>احسب</button></form><div id="calcResult"></div>`);
+ $('content').innerHTML=body;
+ async function load(){
+  try{
+   const hid=$('complianceHospital').value;
+   const r=await api('compliance/dashboard',hid?{hospital:+hid}:{});
+   const d=r.result||r;
+   const counts=Object.entries(d.counts).map(([k,v])=>`<article class="record-card"><div class="record-title">${esc((d.items.find(i=>i.kind===k)||{}).label||k)}</div><p>${Object.entries(v).map(([b,n])=>`${bucketLabel[b]}: <strong${b==='expired'&&n?' style="color:#c0392b"':''}>${n}</strong>`).join(' · ')}</p></article>`).join('');
+   const rows=d.items.slice(0,200).map(i=>[esc(i.name)+' ('+esc(i.number)+')',esc(i.label),esc(i.hospital_name||'—'),i.expiry?esc(i.expiry):'—',i.days==null?'غير مسجل':(i.days<0?`<strong style="color:#c0392b">منتهي منذ ${-i.days} يوم</strong>`:`باقي ${i.days} يوم`)]);
+   const undoc=d.undocumented_contracts.slice(0,200).map(i=>[esc(i.name)+' ('+esc(i.number)+')',esc(i.hospital_name||'—'),i.documented==='no'?'غير موثق':'غير مؤكد التوثيق']);
+   $('complianceBody').innerHTML=`<p>الموظفون النشطون ضمن النطاق: <strong>${d.employees}</strong> · السعودة التقديرية: <strong>${d.saudization.percent==null?'—':d.saudization.percent+'%'}</strong> (وزن سعودي ${d.saudization.saudi_weight} مقابل ${d.saudization.non_saudi} غير سعودي)</p><p class="muted">${esc(d.saudization.note)}</p><div class="record-grid">${counts}</div>`+(rows.length?cards(['الموظف','الوثيقة','المستشفى','الانتهاء','الحالة'],rows):'<p class="muted">لا تنبيهات انتهاء ضمن 90 يومًا.</p>')+`<h3>عقود غير موثقة في قوى (${d.undocumented_contracts.length})</h3>`+(undoc.length?cards(['الموظف','المستشفى','الحالة'],undoc):'<p class="muted">كل العقود موثقة.</p>')+`<p class="muted">${esc(d.disclaimer)}</p>`;
+  }catch(e){$('complianceBody').innerHTML='';msg(e.message)}
+ }
+ $('complianceHospital').onchange=load;load();
+ const fieldSets={
+  end_of_service:`<label>الأجر الأخير الفعلي شهريًا (ريال)<input name="monthly_wage_sar" type="number" min="0" step="0.01" required></label><label>سنوات الخدمة<input name="service_years" type="number" min="0" step="0.01" required></label><label>سبب الانتهاء<select name="reason"><option value="employer">إنهاء صاحب العمل</option><option value="resignation">استقالة</option><option value="contract_end">انتهاء عقد محدد المدة</option><option value="retirement">تقاعد</option></select></label>`,
+  annual_leave:`<label>سنوات الخدمة المتصلة<input name="service_years" type="number" min="0" step="0.01" required></label>`,
+  overtime:`<label>الأجر الفعلي الشهري (ريال)<input name="monthly_wage_sar" type="number" min="0" step="0.01" required></label><label>الأجر الأساسي الشهري (ريال)<input name="basic_wage_sar" type="number" min="0" step="0.01" required></label><label>ساعات العمل الإضافي<input name="hours" type="number" min="0" step="0.01" required></label>`,
+  gosi:`<label>الراتب الأساسي (ريال)<input name="basic_wage_sar" type="number" min="0" step="0.01" required></label><label>بدل السكن (ريال)<input name="housing_sar" type="number" min="0" step="0.01" value="0"></label><label>الجنسية<select name="saudi"><option value="yes">سعودي</option><option value="no">غير سعودي</option></select></label><label>نظام التأمينات<select name="gosi_new_system"><option value="no">نظام سابق</option><option value="yes">مشترك جديد أول مرة من 3 يوليو 2024 (نظام 1445)</option></select></label>`,
+  maternity:`<p class="muted">إجازة وضع 12 أسبوعًا بأجر كامل.</p>`};
+ const drawFields=()=>{$('calcFields').innerHTML=fieldSets[$('calcKind').value]};
+ $('calcKind').onchange=drawFields;drawFields();
+ $('calcForm').onsubmit=async e=>{
+  e.preventDefault();
+  const d=Object.fromEntries(new FormData(e.target));
+  try{
+   const r=await api('compliance/calculate',d);const x=r.result||r;const v=x.result||x;
+   const amount=v.amount_halalas!=null?`<p>النتيجة التقديرية: <strong>${money(v.amount_halalas)}</strong></p>`:'';
+   const extra=v.days!=null&&x.kind!=='maternity'?`<p>الاستحقاق: <strong>${v.days} يومًا</strong></p>`:'';
+   const gosi=v.employee_halalas!=null?`<p>على الموظف: <strong>${money(v.employee_halalas)}</strong> · على صاحب العمل: <strong>${money(v.employer_halalas)}</strong> · الأجر الخاضع: ${money(v.subject_wage_halalas)}${v.capped?' (بلغ سقف 45,000)':''}</p>`:'';
+   $('calcResult').innerHTML=amount+extra+gosi+`<p class="muted">${esc(v.basis||'')}</p><p class="muted">${esc(v.disclaimer||'')}</p>`;
+  }catch(err){msg(err.message)}
+ };
+}

@@ -16,6 +16,8 @@ window.EmployeeForm = (() => {
     job_type: [["full_time", "دوام كامل"], ["part_time", "دوام جزئي"],
                ["contract", "متعاقد"], ["temporary", "مؤقت"]],
     contract_type: [["fixed", "محدد المدة"], ["unlimited", "غير محدد المدة"]],
+    contract_qiwa_documented: [["yes", "موثق في قوى"], ["no", "غير موثق"]],
+    gosi_new_system: [["yes", "نعم — نظام 1445 الجديد"], ["no", "لا — نظام سابق"]],
     role: [["employee", "موظف"], ["supervisor", "مشرف"],
            ["manager", "مدير"], ["hr", "موارد بشرية"],
            ["hr_manager", "مدير الموارد البشرية"],
@@ -84,6 +86,13 @@ window.EmployeeForm = (() => {
       ["contract_type", "نوع العقد", "select"],
       ["contract_duration_months", "مدة العقد (شهر)", "int"],
       ["probation_months", "فترة التجربة (شهر)", "int"],
+      ["contract_qiwa_documented", "توثيق العقد في قوى", "select"],
+    ]],
+    ["الاعتمادات الصحية", [
+      ["scfhs_license_expiry", "انتهاء الرخصة المهنية (هيئة التخصصات)", "date"],
+      ["bls_expiry", "انتهاء اعتماد BLS", "date"],
+      ["acls_expiry", "انتهاء اعتماد ACLS", "date"],
+      ["gosi_new_system", "مشترك تأمينات جديد أول مرة من 3 يوليو 2024؟", "select"],
     ]],
     ["الراتب والبدلات (ريال)", [
       ["base_sar", "الراتب الأساسي (ريال)", "money"],
@@ -318,6 +327,9 @@ window.EmployeeForm = (() => {
     bank_name:"Bank name", iban:"IBAN", insurance_company:"Insurance company",
     insurance_class:"Insurance class", insurance_member_no:"Member number",
     insurance_expiry:"Insurance expiry", leave_policy:"Leave policy",
+    contract_qiwa_documented:"Qiwa contract documented",
+    scfhs_license_expiry:"Professional licence expiry (SCFHS)",
+    bls_expiry:"BLS expiry", acls_expiry:"ACLS expiry",
     attendance_policy:"Attendance policy", opening_balance_days:"Opening leave balance",
     photo_file:"Employee photo" };
   function validate(form) {

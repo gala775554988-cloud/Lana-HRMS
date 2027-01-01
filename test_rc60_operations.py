@@ -186,9 +186,30 @@ class Rc60Test(unittest.TestCase):
         with self.assertRaises(core.Error):  # not finally approved yet
             statutory_exports.prepare_wps(self.c, self.fin1, {'run': run})
         payroll_final.approve_final(self.c, self.fin3, {'id': run})
+        # تحقق حماية الأجور يسمي النقص ويمنع التصدير قبل إكماله
+        check = statutory_exports.validate_wps(
+            self.c, self.fin1, {'run': run})
+        self.assertFalse(check['ready'])
+        self.assertIn('لا يوجد آيبان معتمد',
+                      check['problems'][0]['gaps'])
+        with self.assertRaises(core.Error) as ctx:
+            statutory_exports.prepare_wps(self.c, self.fin1, {'run': run})
+        self.assertIn('(001)', str(ctx.exception))
+        self.c.execute(
+            "INSERT INTO bank_accounts(org,employee,iban_cipher,last4,"
+            "status,creator) VALUES (?,?,?,?,'approved',?)",
+            (self.admin['org'], self.emp, 'sealed', '1234',
+             self.fin1['id']))
+        self.c.execute(
+            'INSERT INTO employee_details(org,employee,details,'
+            'identity_hmac,updated_by) VALUES (?,?,?,?,?) '
+            'ON CONFLICT(org,employee) DO UPDATE SET '
+            'identity_hmac=excluded.identity_hmac',
+            (self.admin['org'], self.emp, '{}', 'hmac',
+             self.fin1['id']))
         result = statutory_exports.prepare_wps(self.c, self.fin1, {'run': run})
         self.assertFalse(result['official'])
-        self.assertEqual(result['missing_iban'], ['001'])
+        self.assertEqual(result['missing_iban'], [])
         export = statutory_exports.snapshot(self.c, self.fin1)['statutory_exports'][0]
         self.assertEqual(export['status'], 'prepared_internal')
         self.assertIn('employee_number', export['content'])
@@ -219,7 +240,7 @@ class Rc60Test(unittest.TestCase):
                       'notify_templates', 'notify_outbox', 'statutory_exports'):
             self.assertIn('org', cols[table], table)
             self.assertIn('madar.org_id', policies[table], table)
-        self.assertEqual(len(policies), 164)
+        self.assertEqual(len(policies), 169)  # +5 جداول المستشفيات
 
 
 if __name__ == '__main__':

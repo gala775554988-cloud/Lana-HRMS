@@ -44,6 +44,11 @@ CREATE INDEX IF NOT EXISTS expense_claims_org_status ON expense_claims(org,statu
 CREATE INDEX IF NOT EXISTS letters_org_employee ON letters(org,employee,id);
 CREATE INDEX IF NOT EXISTS documents_org_id ON documents(org,id);
 CREATE INDEX IF NOT EXISTS sessions_expires ON sessions(expires);
+CREATE INDEX IF NOT EXISTS employee_details_org_employee ON employee_details(org,employee);
+CREATE INDEX IF NOT EXISTS contracts_org_kind_end ON contracts(org,kind,"end",employee);
+CREATE INDEX IF NOT EXISTS bank_accounts_org_employee_status ON bank_accounts(org,employee,status);
+CREATE INDEX IF NOT EXISTS statutory_exports_org_kind_period ON statutory_exports(org,kind,period,id);
+CREATE INDEX IF NOT EXISTS hospitals_org_status ON hospitals(org,status,id);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(49);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(50);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(51);

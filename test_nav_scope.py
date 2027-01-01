@@ -46,9 +46,9 @@ class NavScope(Base):
                          set(role_scope.allowed_sections(self.c, emp)))
 
     def test_each_role_sidebar_pages(self):
-        expected_counts = {'employee': 15, 'supervisor': 22,
-                           'manager': 28, 'hr': 32, 'finance': 22,
-                           'payroll': 12, 'admin': 49}
+        expected_counts = {'employee': 15, 'supervisor': 23,
+                           'manager': 29, 'hr': 33, 'finance': 23,
+                           'payroll': 13, 'admin': 50}
         for role, count in expected_counts.items():
             if role == 'admin':
                 user = self.admin
