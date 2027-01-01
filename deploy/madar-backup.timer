@@ -1,0 +1,8 @@
+[Unit]
+Description=Check MADAR daily, weekly and monthly backup schedule
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=300
+[Install]
+WantedBy=timers.target

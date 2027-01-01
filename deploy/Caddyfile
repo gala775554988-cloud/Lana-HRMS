@@ -1,0 +1,42 @@
+{
+    skip_install_trust
+    log {
+        output stdout
+        format filter {
+            wrap json
+            fields {
+                request delete
+                resp_headers delete
+                user_id delete
+                remote_ip delete
+                client_ip delete
+                remote_addr delete
+            }
+        }
+    }
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 20s
+            write 30s
+            idle 60s
+        }
+        max_header_size 64KB
+    }
+}
+
+{$MADAR_DOMAIN} {
+    tls {
+        protocols tls1.2 tls1.3
+    }
+    header Strict-Transport-Security "max-age=31536000"
+    request_body {
+        max_size 2MB
+    }
+    reverse_proxy app:8080 {
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 25s
+        }
+    }
+}

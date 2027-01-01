@@ -1,0 +1,85 @@
+name: madar-hr-v2
+
+x-madar-env: &madar-env
+  MADAR_DB: /data/madar.db
+  MADAR_HOST: 0.0.0.0
+  MADAR_SECURE_COOKIE: '1'
+  MADAR_MAX_CONNECTIONS: '32'
+  PORT: '8080'
+  MADAR_TRUSTED_PROXIES: ${MADAR_TRUSTED_PROXIES:-}
+  MADAR_MFA_KEY: ${MADAR_MFA_KEY:?Set an independent MFA key}
+  MADAR_BANK_KEY: ${MADAR_BANK_KEY:?Set an independent bank key}
+  MADAR_BACKUP_KEY: ${MADAR_BACKUP_KEY:?Set an independent backup key}
+
+services:
+  app:
+    image: madar-hr-v2:${MADAR_IMAGE_TAG:-rc57}
+    build: .
+    environment: *madar-env
+    volumes:
+      - madar-data:/data
+    networks: [internal]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1.0
+    stop_grace_period: 25s
+
+  worker:
+    image: madar-hr-v2:${MADAR_IMAGE_TAG:-rc57}
+    command: [python, server.py, --automation-worker]
+    environment: *madar-env
+    volumes:
+      - madar-data:/data
+    networks: [internal]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      disable: true
+    stop_grace_period: 25s
+
+  proxy:
+    image: madar-caddy:rc57
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.caddy
+    environment:
+      MADAR_DOMAIN: ${MADAR_DOMAIN:?Set the HTTPS hostname}
+      NO_PROXY: localhost,127.0.0.1,app,worker
+    ports:
+      - '${MADAR_HTTP_BIND:-80}:80'
+      - '${MADAR_HTTPS_BIND:-443}:443'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal, edge]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+
+networks:
+  internal:
+    internal: true
+  edge: {}
+volumes:
+  madar-data: {}
+  caddy-data: {}
+  caddy-config: {}

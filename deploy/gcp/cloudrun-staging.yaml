@@ -1,0 +1,51 @@
+# Cloud Run STAGING/TRIAL service — synthetic data only, NOT production.
+# Owner plan: Google Cloud only (Cloud Run + Cloud SQL + Cloud Storage),
+# GitHub for code. This trial service uses ephemeral SQLite in /tmp so the
+# owner can try the system before production inputs exist; data resets on
+# restart/redeploy and is re-seeded by scripts/staging_start.py.
+# Replace __PROJECT__/__IMAGE__/__APP_SA__ before deploying. Secrets come
+# from Secret Manager only (owner creates madar-staging-secret and
+# madar-staging-admin-password; no values in git).
+# Deploying creates billable Google Cloud resources: owner must confirm
+# project + cost ceiling first. Region: me-central2 (Dammam).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: madar-hr-staging
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+    spec:
+      serviceAccountName: __APP_SA__@__PROJECT__.iam.gserviceaccount.com
+      containerConcurrency: 16
+      timeoutSeconds: 60
+      containers:
+        - image: __IMAGE__
+          command: ["python", "scripts/staging_start.py"]
+          ports:
+            - containerPort: 8080
+          resources:
+            limits: {cpu: "1", memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 12
+          env:
+            - {name: MADAR_ENV, value: staging}
+            - {name: MADAR_DEMO_MODE, value: "1"}
+            - {name: MADAR_HOST, value: 0.0.0.0}
+            - {name: MADAR_DB, value: /tmp/madar-staging.db}
+            - {name: MADAR_SECURE_COOKIE, value: "1"}
+            - {name: MADAR_MFA_ENFORCEMENT, value: "on"}
+            - {name: MADAR_SAAS_ENABLED, value: "0"}
+            - {name: MADAR_SAAS_SELF_SIGNUP, value: "0"}
+            - {name: MADAR_STAGING_ADMIN_USERNAME, value: admin}
+            - name: MADAR_STAGING_SECRET
+              valueFrom: {secretKeyRef: {name: madar-staging-secret, key: latest}}
+            - name: MADAR_STAGING_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: madar-staging-admin-password, key: latest}}

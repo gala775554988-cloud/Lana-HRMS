@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+FROM golang@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS builder
+RUN --mount=type=secret,id=build_ca set -eu; \
+ if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+ apk add --no-cache python3 patch git
+WORKDIR /build/caddy
+COPY deploy/caddy-build/ ./
+COPY deploy/security/ /build/security/
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build --mount=type=secret,id=build_ca set -eu; \
+ if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+ go mod tidy && go get golang.org/x/net@v0.62.0 && go mod verify && go mod vendor && \
+ python3 /build/security/apply_jose_backport.py /build/caddy && \
+ CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags '-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9-madar.1' -o /out/caddy . && \
+ cp go.mod go.sum /out/
+FROM caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+RUN --mount=type=secret,id=build_ca set -eu; \
+ if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; apk --no-cache upgrade
+COPY --from=builder /out/caddy /usr/bin/caddy
+COPY --from=builder /out/go-jose.LICENSE /usr/share/licenses/madar-go-jose/LICENSE
+COPY --from=builder /out/go-jose-backport.json /usr/share/madar-security/go-jose-backport.json
+COPY --from=builder /out/jose-before.log /usr/share/madar-security/jose-before.log
+COPY --from=builder /out/jose-after.jsonl /usr/share/madar-security/jose-after.jsonl
+LABEL org.madar.jose-backport="a0111f82742fa92bceec9ede40845e73319e6230"
