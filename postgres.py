@@ -202,13 +202,84 @@ class Connection:
 
 def connect(url):return Connection(url)
 
+class SchemaNotReady(RuntimeError):
+    """Schema missing/outdated for the restricted runtime role.
+
+    Raised instead of attempting DDL at startup: migrations and grants
+    are an out-of-band operation run with the migration/owner role
+    (``python postgres_migrate.py``), never by the login that serves
+    requests. The message names the cause and the external step and
+    carries no connection details."""
+
+# Tables/columns the runtime depends on beyond the version row: the
+# additive v59-v63 objects plus the hospitals section. A version row
+# alone must never let a half-migrated database start serving.
+REQUIRED_TABLES=('organizations','users','employees','sessions',
+    'schema_migrations','employee_details','permission_grants',
+    'activation_codes','visibility_rules','problem_reports',
+    'mutation_idempotency','hospitals','hospital_departments',
+    'employee_hospital','hospital_transfers','hospital_scope_grants')
+REQUIRED_COLUMNS={'users':('must_change_password','system_role'),
+    'documents':('mime',),
+    'requests':('decision_note',),'loans':('decision_note',),
+    'salary_certificates':('decision_note',),
+    'flex_forms':('name_en','icon','color','eligibility')}
+
+def _migration_hint(found,expected):
+    return (f'database schema is not ready (found version {found}, '
+            f'requires {expected}); run the external migration with '
+            'the migration/owner role before startup: '
+            'MIGRATION_DATABASE_URL=<owner-url> python postgres_migrate.py '
+            '(the runtime login must not run DDL or grants)')
+
+def verify_schema(url):
+    """Verify-only startup check for the restricted runtime login.
+
+    Reads schema_migrations under the transaction-local system RLS
+    context (it is a system-only table, so a NOBYPASSRLS login that
+    inherits madar_app sees it only this way) and spot-checks the
+    additive objects. Executes no DDL and no grants; any gap raises
+    SchemaNotReady naming what is missing."""
+    import migrations
+    expected=migrations.CURRENT_VERSION
+    with psycopg.connect(str(url)) as c:
+        if not c.execute("SELECT to_regclass('schema_migrations')").fetchone()[0]:
+            raise SchemaNotReady(_migration_hint('none',expected)+
+                                 '; missing table: schema_migrations')
+        c.execute("SELECT set_config('madar.system','1',true)")
+        row=c.execute('SELECT max(version) FROM schema_migrations').fetchone()
+        found=row[0] if row else None
+        if found is None or found<expected:
+            raise SchemaNotReady(_migration_hint(found,expected))
+        tables={r[0] for r in c.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema=current_schema()")}
+        missing=[t for t in REQUIRED_TABLES if t not in tables]
+        if missing:
+            raise SchemaNotReady(_migration_hint(found,expected)+
+                                 '; missing tables: '+', '.join(missing))
+        columns={}
+        for table,column in c.execute(
+                "SELECT table_name,column_name FROM information_schema.columns "
+                "WHERE table_schema=current_schema()"):
+            columns.setdefault(table,set()).add(column)
+        missing_cols=[f'{t}.{col}' for t,cols in REQUIRED_COLUMNS.items()
+                      for col in cols if col not in columns.get(t,set())]
+        if missing_cols:
+            raise SchemaNotReady(_migration_hint(found,expected)+
+                                 '; missing columns: '+', '.join(missing_cols))
+        _identities[str(url)]={row[0] for row in c.execute("SELECT table_name FROM information_schema.columns WHERE table_schema=current_schema() AND column_name='id' AND is_identity='YES'")}
+    return found
+
 def initialize(url):
-    """Build schema from the real SQLite reference; defer FKs until every table exists."""
+    """Build schema from the real SQLite reference; defer FKs until every table exists.
+
+    With MADAR_DB_AUTO_MIGRATE=0 (the only mode the Vercel runtime
+    uses) this is verify-only: no DDL, no grants, safe for a
+    NOBYPASSRLS login inheriting madar_app. The building path below
+    is for the external migration role only."""
     if os.environ.get('MADAR_DB_AUTO_MIGRATE')=='0':
-        with psycopg.connect(str(url)) as c:
-            import migrations
-            if not c.execute('SELECT 1 FROM schema_migrations WHERE version=%s',(migrations.CURRENT_VERSION,)).fetchone():raise ValueError('Run schema migration with the migration role before startup')
-            _identities[str(url)]={row[0] for row in c.execute("SELECT table_name FROM information_schema.columns WHERE table_schema=current_schema() AND column_name='id' AND is_identity='YES'")}
+        verify_schema(url)
         return
     import core, tempfile
     with tempfile.TemporaryDirectory(prefix='madar-schema-') as tmp:

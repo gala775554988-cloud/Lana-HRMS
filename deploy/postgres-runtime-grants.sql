@@ -1,6 +1,9 @@
--- Run as schema owner after schema initialization. Provision madar_app via a
--- secret manager/operator, never store its password here. Application startup
--- uses MADAR_DB_AUTO_MIGRATE=0, a separate migration account owns the schema.
+-- Run as schema owner after schema initialization. madar_app is NOLOGIN
+-- (no password exists); the application connects as the dedicated login
+-- provisioned by deploy/postgres-runtime-login.sql, which inherits
+-- madar_app only. Application startup is verify-only
+-- (MADAR_DB_AUTO_MIGRATE=0, postgres.verify_schema); schema changes run
+-- externally via postgres_migrate.py with the migration/owner role.
 GRANT USAGE ON SCHEMA public TO madar_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO madar_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO madar_app;

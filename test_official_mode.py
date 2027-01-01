@@ -31,8 +31,10 @@ class ForcedChange(unittest.TestCase):
             (self.u['id'],)).fetchone()[0]
 
     def test_schema_v60_and_column(self):
+        import migrations
         self.assertEqual(self.c.execute(
-            'SELECT max(version) FROM schema_migrations').fetchone()[0], 60)
+            'SELECT max(version) FROM schema_migrations').fetchone()[0],
+            migrations.CURRENT_VERSION)
         self.assertEqual(self.flag(), 0)
 
     def test_gate_restricts_until_change(self):
